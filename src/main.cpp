@@ -1,4 +1,4 @@
-#include "processes.hpp"
+#include "signals.hpp"
 #include <list>
 
 inline void printErr(const std::string & msgErr,
@@ -8,28 +8,30 @@ inline void printErr(const std::string & msgErr,
 }
 
 int main() {
-    std::list<processes::Process *> processes;
-    for (int i = 0; i < 5; i++) {
-        processes::Process * newProcess = new processes::Process();
-        processes.push_back(newProcess);
-        try {
-            newProcess->init();
-        }
-        catch (processes::ExceptionProcess & exc) {
-            printErr(exc.getMsgErr(),
-                     exc.getCodeErr());
-        }
+    sigset_t mask;
+
+    // добавляем все сигналы в маску
+    if (sigfillset(&mask) == -1) {
+        printErr("sigfillset: " + std::string(strerror(errno)),
+                 -1);
+        return 1;
     }
-        for (int i = 0; i < 5; i++) {
-        int status = 0;
-        // ждать всех + статус завершения в status + родитель спит
-        pid_t done = waitpid(-1, &status, 0);
-        if (done == -1) {
-            if (errno == ECHILD) {
-                break; 
-            }   // больше нет детей
-            std::cerr << "waitpid: " << strerror(errno) << "\n";
-        }
+    // удаляем из маски SIGINT
+    if (sigdelset(&mask, SIGINT) == -1) {
+        std::cerr << "sigdelset: " << strerror(errno) << "\n";
+        return 1;
     }
+    signals::SignalsHandler::maskSignals(mask);
+
+    signals::SignalsHandler::setHandler();
+    std::cout << "PID: " << getpid() << "\n";
+    std::cout << "All signals, without SIGINI locked.\n";
+    std::cout << "Will send SIGINIT (Ctrl + C) to print pending signals.\n";
+
+    while (signals::SignalsHandler::isSetSigint() == false) {
+        pause();
+    }
+
+    signals::SignalsHandler::printPendingSignals();
     return 0;
 }
