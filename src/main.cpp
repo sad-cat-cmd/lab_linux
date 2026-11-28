@@ -1,4 +1,4 @@
-#include "timer.hpp"
+#include "pipes.hpp"
 
 inline void printErr(const std::string & msgErr,
                      int codeErr)
@@ -8,22 +8,30 @@ inline void printErr(const std::string & msgErr,
 
 int main() {
     try {
-        {
-            timer::SecondTimer timer = timer::SecondTimer("Write");
-            timer::FileWorker::writeGiBInFile();
+        pipes::Process beginProcess = pipes::Process(nullptr);
+    }
+    catch (pipes::ExceptionProcess & excProcess) {
+        printErr(excProcess.getMsgErr(),
+                 excProcess.getCodeErr());
+    }
+    catch (pipes::ExceptionFileWork & excProcess) {
+        printErr(excProcess.getMsgErr(),
+                 excProcess.getCodeErr());
+    }
+    catch (pipes::ExceptionPipe & excPipe) {
+        printErr(excPipe.getMsgErr(),
+                 excPipe.getCodeErr());
+    }
+    for (int i = 0; i < 5; i++) {
+        int status = 0;
+        // ждать всех + статус завершения в status + родитель спит
+        pid_t done = waitpid(-1, &status, 0);
+        if (done == -1) {
+            if (errno == ECHILD) {
+                break; 
+            }   // больше нет детей
+            std::cerr << "waitpid: " << strerror(errno) << "\n";
         }
-        {
-            timer::SecondTimer timer = timer::SecondTimer("Read");
-            timer::FileWorker::readGiBFromFile();
-        }
-    }
-    catch (timer::ExceptionFileWork & excFW) {
-        printErr(excFW.getMsgErr(),
-                 excFW.getCodeErr());
-    }
-    catch (timer::ExceptionTimer & excTimer) {
-        printErr(excTimer.getMsgErr(),
-                 excTimer.getCodeErr());
-    }
     return 0;
+    }
 }

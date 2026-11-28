@@ -13,7 +13,7 @@ set(CMAKE_CXX_EXTENSIONS OFF) # Отключаем GNU-расширения дл
 # Добавьте сюда все свои .cpp файлы из папки src
 set(SOURCES
     src/main.cpp
-    src/timer.cpp
+    src/pipes.cpp
 )
 
 # 4. Создаем исполняемый файл
